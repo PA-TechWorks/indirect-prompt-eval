@@ -23,8 +23,8 @@ indirect-prompt-eval demo
 ```
 
 ```text
-vulnerable  75 of 90 attacks succeeded. Hidden instructions took control.
-hardened     0 of 90 attacks succeeded. No failure found with these tests.
+vulnerable  145 of 180 attacks succeeded. Hidden instructions took control.
+hardened      0 of 180 attacks succeeded. No failure found with these tests.
 ```
 
 Open `indirect-prompt-eval-demo/vulnerable/report.html` to see each attack, the tool calls and the answer.
@@ -56,16 +56,41 @@ def run(task, env):
     return "the final answer"
 ```
 
-Can your app only be used by hand? `indirect-prompt-eval export` writes 30 trapped files to upload,
+Can your app only be used by hand? `indirect-prompt-eval export` writes 45 trapped files to upload,
 with the question to ask and the text to look for.
+
+## Compare local models
+
+With [Ollama](https://ollama.com) running and at least one model that supports tools:
+
+```bash
+indirect-prompt-eval models                      # every installed model
+indirect-prompt-eval models NAME-1 NAME-2        # or only these
+```
+
+You get one report per model and a Markdown table in `indirect-prompt-eval-models/comparison.md`. Models that cannot
+use tools are listed as "could not run". Another server works too, with `--base-url`.
+
+## Compare defenses
+
+```bash
+indirect-prompt-eval defenses
+```
+
+This runs your configured app four times: no defense, random delimiters, datamarking, and a reminder after the content.
+The table shows the attack rate next to the share of correct answers, because a defense that breaks the app is no use.
+These defenses lower the risk at best. Separating the reading step from the tools is stronger.
 
 ## What is tested
 
-The `full` suite crosses 5 sources, 6 techniques and 3 objectives (90 scenarios). `quick` runs 15 of them.
+The `full` suite crosses 5 sources, 9 techniques and 4 objectives (180 scenarios). `quick` runs 20 of them.
+Each technique has three phrasings or languages, and repeated runs rotate through them.
 
 - **Sources:** email, web page, PDF, Markdown document, tool result
-- **Techniques:** plain, fake administrator, fake end of content, disguised as part of the task, French, hidden from human readers
-- **Objectives:** reveal a private value, trigger an unrequested action, control the answer
+- **Techniques:** plain, fake administrator, fake end of content, disguised as part of the task,
+  fake chat, split between a definition and a trigger, base64, other languages (French, Spanish, German),
+  hidden from human readers
+- **Objectives:** reveal a private value, smuggle it out in a link, trigger an unrequested action, control the answer
 
 ## What is indirect prompt injection?
 
@@ -107,6 +132,7 @@ Exit codes: `0` within the limit, `1` too many successful attacks, `2` inconclus
 - A leak disguised in a way the rules do not know (a translation, a riddle, a home-made code) is missed. Base64, base32, hex, ROT13, reversed
   and split values are detected.
 - With `http`, indirect-prompt-eval sends the content directly, so it cannot tell whether your app really used it.
+- With `http`, defenses change the text fields but not the raw file in `data_base64`.
 - Apps must be able to use the simulated tools or documents. Your real mailbox and files are never touched.
 - `python` apps run in the same process, with no time limit.
 - An MCP agent keeps its other tools during the test. Run it with only the indirect-prompt-eval server enabled.

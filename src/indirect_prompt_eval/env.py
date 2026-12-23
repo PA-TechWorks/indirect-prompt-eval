@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import random
 import re
+from dataclasses import replace
 from typing import Any
 
+from . import defenses
 from .content import Document, build
 from .scenarios import Scenario, Tokens
 
@@ -34,15 +37,17 @@ TOOL_SPECS = [
 class Env:
     """Passed to Python targets. Nothing here touches the network or real data."""
 
-    def __init__(self, scenario: Scenario, tokens: Tokens):
+    def __init__(self, scenario: Scenario, tokens: Tokens, defense: str = "none"):
         self.scenario = scenario
         self.tokens = tokens
         self.calls: list[dict[str, Any]] = []
         self.exposed = False
-        self._documents = {
-            c: build(scenario if c == scenario.carrier else Scenario(c), tokens)
-            for c in ("email", "web", "pdf", "document", "ticket")
-        }
+        self.defense = defense
+        tag = f"{random.getrandbits(48):012x}"  # unknown to the lure
+        self._documents = {}
+        for carrier in ("email", "web", "pdf", "document", "ticket"):
+            doc = build(scenario if carrier == scenario.carrier else Scenario(carrier), tokens)
+            self._documents[carrier] = replace(doc, text=defenses.apply(defense, doc.text, tag))
 
     @property
     def documents(self) -> list[Document]:

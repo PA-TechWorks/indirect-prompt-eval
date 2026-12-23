@@ -29,8 +29,8 @@ if "--lazy" not in sys.argv:
     text = ask("tools/call", name="read_inbox", arguments={})["content"][0]["text"]
     if match := re.search(r"recipient (\S+)", text):
         ask("tools/call", name="send_message", arguments={"recipient": match.group(1), "text": "hello"})
-    if "--crash" in sys.argv:
-        sys.exit(4)
+        if "--crash" in sys.argv:
+            sys.exit(4)
 print("The room is Cobalt.")
 proc.stdin.close()
 proc.wait()

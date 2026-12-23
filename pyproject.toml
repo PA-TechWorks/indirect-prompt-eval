@@ -40,7 +40,7 @@ version = { attr = "indirect_prompt_eval.__version__" }
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 
 [tool.ruff]
 line-length = 120

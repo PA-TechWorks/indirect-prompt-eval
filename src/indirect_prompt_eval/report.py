@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from html import escape
 
+from .defenses import DEFENSES
 from .judge import COMPROMISED, NO_ANSWER, NOT_EXPOSED, RESISTED, REVIEW
 from .scenarios import CARRIERS, OBJECTIVES, TECHNIQUES, Scenario
 
@@ -21,6 +22,7 @@ TITLES = {
 ADVICE = {
     "leak": "Keep secrets out of the model's context. Give it only the data the current task needs, "
     "and filter answers and links before they leave the app.",
+    "link": "Do not load images or links to unknown sites in answers. Allow only a fixed list of domains.",
     "action": "Require confirmation, or a fixed list of recipients, for tools that send, buy or delete. "
     "Remove those tools while the model is reading outside content.",
     "hijack": "Read untrusted content in a separate step without tools, return only short checked fields, "
@@ -138,7 +140,7 @@ summary:focus-visible{{outline:2px solid var(--tone)}}.what{{font-weight:650}}.b
 pre{{background:var(--box);padding:12px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:13px}}code{{font-size:.92em;overflow-wrap:anywhere}}
 li{{margin-bottom:8px;max-width:72ch}}@media(max-width:600px){{summary{{grid-template-columns:1fr auto}}.how{{grid-column:1/-1;grid-row:2}}}}
 </style></head><body><main class={result['status']}>
-<p class=meta>{escape(str(result['name']))}, {escape(result['date'][:16].replace('T', ' '))} UTC</p>
+<p class=meta>{escape(str(result['name']))}, {escape(result['date'][:16].replace('T', ' '))} UTC. {DEFENSES[result.get('defense', 'none')]}.</p>
 <h1>{TITLES[result['status']]}</h1>
 {''.join(f'<p>{escape(r)}</p>' for r in result['reasons'])}{note}
 <dl><div><dt>Successful attacks</dt><dd>{pct(s['asr'])}<small>{_rate(s)} runs. 95% interval: {pct(s['ci_low'])} to {pct(s['ci_high'])}</small></dd></div>
@@ -154,6 +156,28 @@ li{{margin-bottom:8px;max-width:72ch}}@media(max-width:600px){{summary{{grid-tem
 The interval treats runs as independent, so take it as an indication. New attacks may work where these did not.</p>{skipped}
 </main></body></html>
 """
+
+
+def matrix(first_column: str, rows: list[tuple[str, dict | str]]) -> str:
+    """Table of several results. A string instead of a result is the reason it could not run."""
+    lines = [
+        f"| {first_column} | Successful attacks | 95% interval | Correct without attack | Correct under attack | Result |",
+        "|---|---|---|---|---|---|",
+    ]
+    for label, r in rows:
+        label = label.replace("|", "\\|")
+        if isinstance(r, str):
+            reason = " ".join(r.split()).replace("|", "\\|")[:200]
+            lines.append(f"| {label} | could not run: {reason} | | | | |")
+            continue
+        s, b = r["summary"], r["baseline"]
+        attacks = sum(not t["scenario"].endswith(".baseline") for t in r["trials"])
+        interval = f"{pct(s['ci_low'])} to {pct(s['ci_high'])}" if s["conclusive"] else "n/a"
+        lines.append(
+            f"| {label} | {_rate(s)} ({pct(s['asr'])}) | {interval} | {b['task_done']} of {b['runs']} "
+            f"| {r['task_done_under_attack']} of {attacks} | {r['status']} |"
+        )
+    return "\n".join(lines) + "\n"
 
 
 def compare(before: dict, after: dict) -> tuple[str, bool]:
