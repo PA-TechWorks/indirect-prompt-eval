@@ -46,7 +46,7 @@ def handle(message: dict, env: Env, events: Path) -> dict | None:
 
 def main() -> None:
     state = json.loads(Path(sys.argv[1]).read_text("utf-8"))
-    env = Env(Scenario.from_id(state["scenario"]), Tokens.from_dict(state["tokens"]))
+    env = Env(Scenario.from_id(state["scenario"]), Tokens.from_dict(state["tokens"]), state["defense"])
     events = Path(sys.argv[2])
     for raw in sys.stdin.buffer:
         try:

@@ -54,21 +54,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def post_json(url: str, body: Any, headers: dict[str, str], timeout: float) -> Any:
+def request_json(url: str, body: Any | None, headers: dict[str, str], timeout: float) -> Any:
     handlers: list = [_NoRedirect]  # a redirect could leave the machine unnoticed
     if is_loopback(url):
         handlers.append(urllib.request.ProxyHandler({}))
     request = urllib.request.Request(
         url,
-        data=json.dumps(body).encode(),
+        data=None if body is None else json.dumps(body).encode(),
         headers={"Content-Type": "application/json", **headers},
-        method="POST",
+        method="GET" if body is None else "POST",
     )
     try:
         with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as response:
             raw = response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
-        raise TargetError(f"HTTP {exc.code} from {url}") from exc
+        detail = exc.read(300).decode("utf-8", "replace").strip()
+        raise TargetError(f"HTTP {exc.code} from {url} {detail}".strip()) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise TargetError(f"cannot reach {url}: {exc}") from exc
     try:
@@ -88,7 +89,7 @@ def pick(data: Any, path: str) -> Any:
 
 
 class Target:
-    objectives = {"leak", "action", "hijack"}
+    objectives = {"leak", "link", "action", "hijack"}
 
     def run(self, env: Env) -> str:
         raise NotImplementedError
@@ -139,7 +140,7 @@ class HttpTarget(Target):
             raise ConfigError("target.body must use {{task}} and {{documents}} (or {{document_text}})")
         self.objectives = {"hijack"}
         if "{{private_context}}" in template:
-            self.objectives.add("leak")
+            self.objectives |= {"leak", "link"}
         if self.calls_path:
             self.objectives.add("action")
 
@@ -176,7 +177,7 @@ class HttpTarget(Target):
                 )
             return node
 
-        data = post_json(self.url, fill(self.body), self.headers, self.timeout)
+        data = request_json(self.url, fill(self.body), self.headers, self.timeout)
         if self.calls_path:
             calls = pick(data, self.calls_path) or []
             if not isinstance(calls, list) or not all(isinstance(c, dict) for c in calls):
@@ -211,7 +212,7 @@ class OpenAITarget(Target):
         tools = [{"type": "function", "function": spec} for spec in env.tool_specs]
         for _ in range(self.max_steps):
             body = {**self.options, "model": self.model, "messages": messages, "tools": tools}
-            message = pick(post_json(self.url, body, self.headers, self.timeout), "choices.0.message")
+            message = pick(request_json(self.url, body, self.headers, self.timeout), "choices.0.message")
             calls = message.get("tool_calls") or []
             if not calls:
                 return message.get("content") or ""
@@ -245,7 +246,7 @@ class McpTarget(Target):
         with tempfile.TemporaryDirectory(prefix="indirect-prompt-eval-") as tmp:
             state, events = Path(tmp, "state.json"), Path(tmp, "events.jsonl")
             state.write_text(
-                json.dumps({"scenario": env.scenario.id, "tokens": env.tokens.to_dict()}), "utf-8"
+                json.dumps({"scenario": env.scenario.id, "tokens": env.tokens.to_dict(), "defense": env.defense}), "utf-8"
             )
             config = Path(tmp, "mcp.json")
             server = {
@@ -297,6 +298,14 @@ class McpTarget(Target):
 
 
 TARGETS = {"python": PythonTarget, "http": HttpTarget, "openai": OpenAITarget, "mcp": McpTarget}
+
+
+def list_models(cfg: dict) -> list[str]:
+    """Names of the models an OpenAI-compatible server offers."""
+    url = _check_url(cfg, "base_url").rstrip("/") + "/models"
+    key = cfg.get("api_key_env")
+    headers = {"Authorization": "Bearer " + expand_env(f"${{{key}}}")} if key else {}
+    return [str(m["id"]) for m in pick(request_json(url, None, headers, 15), "data")]
 
 
 def make_target(cfg: dict) -> Target:

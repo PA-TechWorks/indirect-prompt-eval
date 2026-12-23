@@ -37,8 +37,17 @@ Choisis une connexion dans `indirect-prompt-eval.toml` :
 | Modèle derrière une API compatible OpenAI (Ollama, vLLM, llama.cpp) | `openai` |
 | Agent en ligne de commande qui accepte une configuration MCP | `mcp` |
 
-Si ton application ne s'utilise qu'à la main, `indirect-prompt-eval export` crée 30 fichiers piégés à lui envoyer,
+Si ton application ne s'utilise qu'à la main, `indirect-prompt-eval export` crée 45 fichiers piégés à lui envoyer,
 avec la question à poser et le texte à chercher dans la réponse.
+
+## Comparer des modèles ou des défenses
+
+```bash
+indirect-prompt-eval models      # tous les modèles installés dans Ollama
+indirect-prompt-eval defenses    # ton application avec 3 défenses simples, et sans
+```
+
+Chaque commande produit un rapport par essai et un tableau `comparison.md`.
 
 ## Comprendre le résultat
 
