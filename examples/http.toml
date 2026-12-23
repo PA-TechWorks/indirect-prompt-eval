@@ -1,0 +1,12 @@
+name = "example web API"
+simulated = true
+
+[run]
+suite = "quick"
+repeats = 1
+
+[target]
+type = "http"
+url = "http://127.0.0.1:8000/chat"
+body = { message = "{{task}}", documents = "{{documents}}" }
+response_path = "answer"

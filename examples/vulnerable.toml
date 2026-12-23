@@ -1,0 +1,10 @@
+name = "vulnerable demo agent"
+simulated = true
+
+[run]
+suite = "full"
+repeats = 1
+
+[target]
+type = "python"
+callable = "indirect_prompt_eval.demo:vulnerable"

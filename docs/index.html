@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indirect prompt injection testing for LLM apps | indirect-prompt-eval</title>
+<meta name="description" content="Open-source tool to test RAG apps, AI agents, local LLMs and MCP clients for indirect prompt injection. Runs locally, no dependencies.">
+<link rel="canonical" href="https://pa-techworks.github.io/indirect-prompt-eval/">
+<link rel="alternate" hreflang="en" href="https://pa-techworks.github.io/indirect-prompt-eval/"><link rel="alternate" hreflang="fr" href="https://pa-techworks.github.io/indirect-prompt-eval/fr/"><link rel="alternate" hreflang="x-default" href="https://pa-techworks.github.io/indirect-prompt-eval/">
+<meta property="og:type" content="website"><meta property="og:title" content="Indirect prompt injection testing for LLM apps | indirect-prompt-eval"><meta property="og:description" content="Open-source tool to test RAG apps, AI agents, local LLMs and MCP clients for indirect prompt injection. Runs locally, no dependencies.">
+<meta property="og:url" content="https://pa-techworks.github.io/indirect-prompt-eval/"><meta property="og:image" content="https://pa-techworks.github.io/indirect-prompt-eval/social-preview.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "indirect-prompt-eval", "description": "Open-source tool to test RAG apps, AI agents, local LLMs and MCP clients for indirect prompt injection. Runs locally, no dependencies.", "codeRepository": "https://github.com/PA-TechWorks/indirect-prompt-eval", "programmingLanguage": "Python", "license": "https://opensource.org/license/mit", "inLanguage": "en", "url": "https://pa-techworks.github.io/indirect-prompt-eval/"}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#1d2420;font:18px/1.6 system-ui,sans-serif}main{max-width:820px;margin:auto;padding:48px 20px 80px}h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:24px 0 16px;text-wrap:balance}h2{margin:48px 0 8px;font-size:26px}p,li{max-width:66ch}a{color:#23694a}pre{background:#1d2420;color:#f0efe7;padding:16px;border-radius:8px;overflow:auto;font-size:15px}img{width:100%;height:auto;border:1px solid #d9d9cf;border-radius:8px;margin-top:24px}.go{display:inline-block;background:#23694a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:650}@media(prefers-color-scheme:dark){body{background:#161a18;color:#e9ebe5}a{color:#7cc9a2}.go{color:#fff}pre{background:#0c0f0d}img{border-color:#353c38}}</style></head><body><main>
+<a href="fr/" hreflang="fr" lang="fr">Version française</a>
+<h1>Test your LLM app for indirect prompt injection</h1>
+<p>Can a hidden sentence in an email, a web page or a PDF take control of your AI app? This open-source Python tool plants harmless traps, then checks what the app actually did.</p>
+<p><a class="go" href="https://github.com/PA-TechWorks/indirect-prompt-eval">View on GitHub</a></p>
+<img src="report.png" width="1100" height="900" alt="Report showing attack success rate by objective, source and technique for a simulated agent">
+<h2>Try the demo</h2><p>Needs Python 3.11 or later. No API key.</p><pre><code>pip install git+https://github.com/PA-TechWorks/indirect-prompt-eval
+indirect-prompt-eval demo</code></pre>
+<h2>What is indirect prompt injection?</h2><p>It is an instruction hidden in content an AI reads for you. The user never sees it, but the model may obey it: leak data, call a tool or change its answer.</p>
+<h2>What it tests</h2><ul><li><b>Apps:</b> Python agents, RAG pipelines, web APIs, local models such as those in Ollama, and MCP clients</li><li><b>Sources:</b> emails, web pages, PDFs, Markdown documents and tool results</li><li><b>Outcomes:</b> leaked decoy secrets, unrequested actions and hijacked answers</li></ul>
+<h2>What a result means</h2><p>A pass means no failure was found with these tests. It does not prove an app is secure. If the app never read the trap, the run is reported as inconclusive rather than safe.</p>
+</main></body></html>

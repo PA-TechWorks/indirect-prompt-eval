@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indirect-prompt-eval"
+dynamic = ["version"]
+description = "Test LLM apps, RAG pipelines, AI agents and MCP clients for indirect prompt injection (IPI), locally"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = [
+  "indirect prompt injection", "prompt injection", "llm security", "ai security", "ai red teaming",
+  "ai agents", "agent security", "rag security", "mcp security", "llm evaluation", "ollama",
+]
+authors = [{ name = "PA-TechWorks" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/PA-TechWorks/indirect-prompt-eval"
+Issues = "https://github.com/PA-TechWorks/indirect-prompt-eval/issues"
+
+[project.scripts]
+indirect-prompt-eval = "indirect_prompt_eval.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pypdf>=5", "ruff>=0.8"]
+
+[tool.setuptools.dynamic]
+version = { attr = "indirect_prompt_eval.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]

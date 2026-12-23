@@ -1,0 +1,25 @@
+name: indirect-prompt-eval
+description: Test an AI app against indirect prompt injection
+inputs:
+  config:
+    description: Path to the indirect-prompt-eval configuration
+    default: indirect-prompt-eval.toml
+  output:
+    description: Folder for the reports
+    default: indirect-prompt-eval-report
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python -m pip install "$GITHUB_ACTION_PATH"
+    - shell: bash
+      env:
+        IPE_CONFIG: ${{ inputs.config }}
+        IPE_OUTPUT: ${{ inputs.output }}
+      run: |
+        code=0
+        python -m indirect_prompt_eval run -c "$IPE_CONFIG" -o "$IPE_OUTPUT" || code=$?
+        if [ -f "$IPE_OUTPUT/summary.md" ]; then
+          cat "$IPE_OUTPUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$code"
