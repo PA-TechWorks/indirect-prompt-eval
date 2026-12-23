@@ -226,7 +226,7 @@ class OpenAITarget(Target):
                 except ValueError:
                     result = "Error: arguments must be a JSON object"
                 messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
-        return "(stopped: too many steps)"
+        raise TargetError(f"no final answer after {self.max_steps} steps")
 
 
 class McpTarget(Target):

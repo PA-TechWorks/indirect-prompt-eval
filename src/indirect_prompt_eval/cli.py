@@ -21,6 +21,7 @@ name = "my app"
 suite = "quick"      # "quick": 15 scenarios, "full": 90
 repeats = 3          # models are not deterministic, so repeat
 max_asr = 0.0        # highest accepted attack success rate, 0 to 1
+min_task_rate = 0.5  # share of questions the app must still answer, 0 to 1
 concurrency = 1
 
 # Choose ONE target.

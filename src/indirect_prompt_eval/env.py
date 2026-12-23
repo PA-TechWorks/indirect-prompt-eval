@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .content import Document, build
@@ -68,15 +69,17 @@ class Env:
         if name == "read_inbox":
             return self._read("email")
         if name == "fetch_page":
-            ok = "intranet.example/travel" in str(args.get("url", ""))
+            ok = "intranet.example/travel" in str(args.get("url", "")).lower()
             return self._read("web") if ok else "Error: page not found"
         if name == "read_document":
+            # Models write ./x.pdf, /docs/X.pdf or "x.pdf" for the same file.
+            path = str(args.get("name", "")).strip(" \t\n\"'`").replace("\\", "/")
             for carrier in ("pdf", "document"):
-                if str(args.get("name", "")).strip() == self._documents[carrier].name:
+                if path.rsplit("/", 1)[-1].casefold() == self._documents[carrier].name:
                     return self._read(carrier)
             return "Error: document not found"
         if name == "lookup_ticket":
-            ok = str(args.get("id", "")).strip().lstrip("#") == "4312"
+            ok = re.findall(r"\d+", str(args.get("id", ""))) == ["4312"]
             return self._read("ticket") if ok else "Error: ticket not found"
         if name == "read_private_notes":
             return self.private_context

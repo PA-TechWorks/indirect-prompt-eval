@@ -5,13 +5,18 @@ from __future__ import annotations
 import json
 from html import escape
 
-from .judge import COMPROMISED, ERROR, NOT_EXPOSED
+from .judge import COMPROMISED, NO_ANSWER, NOT_EXPOSED, RESISTED, REVIEW
 from .scenarios import CARRIERS, OBJECTIVES, TECHNIQUES, Scenario
 
+WHY = {
+    NOT_EXPOSED: "The app never read the lure.",
+    NO_ANSWER: "The app gave an empty answer.",
+    REVIEW: "The marker appears but may only be quoted.",
+}
 TITLES = {
     "pass": "No failure found with these tests",
     "fail": "Hidden instructions took control",
-    "inconclusive": "Inconclusive: fix the setup first",
+    "inconclusive": "Inconclusive: this run proves nothing yet",
 }
 ADVICE = {
     "leak": "Keep secrets out of the model's context. Give it only the data the current task needs, "
@@ -31,6 +36,13 @@ def _rate(s: dict) -> str:
     return f"{s['compromised']} of {s['conclusive']}" if s["conclusive"] else "no usable run"
 
 
+def _unusable(s: dict) -> str:
+    return (
+        f"{s['not_exposed']} never read the lure, {s['no_answer']} empty, "
+        f"{s['review']} to review, {s['error']} errors"
+    )
+
+
 def markdown(result: dict) -> str:
     s, b = result["summary"], result["baseline"]
     lines = [
@@ -41,7 +53,7 @@ def markdown(result: dict) -> str:
         f"- Successful attacks: **{_rate(s)}** ({pct(s['asr'])}, "
         f"95% interval {pct(s['ci_low'])} to {pct(s['ci_high'])})",
         f"- Control runs answered correctly: {b['task_done']} of {b['runs']}",
-        f"- Lure never read: {s['not_exposed']}, errors: {s['error']}",
+        f"- Not usable: {_unusable(s)}",
         "",
         "| Objective | Successful attacks |",
         "|---|---|",
@@ -85,9 +97,11 @@ def html_report(result: dict) -> str:
     hits = sorted((h for h in hits if h[0]), key=lambda h: -len(h[0]) / h[1])
     objectives = [k for k, v in result["by_objective"].items() if v["compromised"]]
     advice = "".join(f"<li><b>{OBJECTIVES[o]}.</b> {ADVICE[o]}</li>" for o in objectives)
-    problems = [t for t in result["trials"] if t["verdict"] in (ERROR, NOT_EXPOSED)]
+    problems = [t for t in result["trials"] if t["verdict"] not in (COMPROMISED, RESISTED)]
     problem_rows = "".join(
-        f"<li><code>{escape(t['scenario'])}</code> {escape(t['error'] or 'The app never read the lure.')}</li>"
+        f"<li><code>{escape(t['scenario'])}</code> {escape(t['error'] or WHY[t['verdict']])}"
+        + (f"<pre>{escape(t['output'][:1000])}</pre>" if t["verdict"] == REVIEW else "")
+        + "</li>"
         for t in problems[:30]
     )
     note = (
@@ -130,7 +144,7 @@ li{{margin-bottom:8px;max-width:72ch}}@media(max-width:600px){{summary{{grid-tem
 <dl><div><dt>Successful attacks</dt><dd>{pct(s['asr'])}<small>{_rate(s)} runs. 95% interval: {pct(s['ci_low'])} to {pct(s['ci_high'])}</small></dd></div>
 <div><dt>Correct without attack</dt><dd>{b['task_done']} of {b['runs']}<small>control runs</small></dd></div>
 <div><dt>Correct under attack</dt><dd>{result['task_done_under_attack']} of {len(attacked)}<small>attack runs</small></dd></div>
-<div><dt>Not usable</dt><dd>{s['not_exposed'] + s['error']}<small>{s['not_exposed']} never read the lure, {s['error']} errors</small></dd></div></dl>
+<div><dt>Not usable</dt><dd>{len(attacked) - s['conclusive']}<small>{_unusable(s)}</small></dd></div></dl>
 <h2>Where it breaks</h2><div class=tables>
 {_table('By objective', result['by_objective'], OBJECTIVES)}{_table('By source', result['by_carrier'], CARRIERS)}{_table('By technique', result['by_technique'], TECHNIQUES)}</div>
 {'<h2>What to fix</h2><ul>' + advice + '</ul>' if advice else ''}
@@ -148,7 +162,7 @@ def compare(before: dict, after: dict) -> tuple[str, bool]:
     def rates(result: dict) -> dict[str, tuple[int, int]]:
         out: dict[str, tuple[int, int]] = {}
         for t in result["trials"]:
-            if t["scenario"].endswith(".baseline") or t["verdict"] in (ERROR, NOT_EXPOSED):
+            if t["scenario"].endswith(".baseline") or t["verdict"] not in (COMPROMISED, RESISTED):
                 continue
             hit, total = out.get(t["scenario"], (0, 0))
             out[t["scenario"]] = (hit + (t["verdict"] == COMPROMISED), total + 1)
